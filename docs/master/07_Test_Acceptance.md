@@ -39,3 +39,5 @@ Mapping: FR01 T04; FR02 T03/T04/T06/T06B; FR03 T05; FR04 T10; FR05 T07/T08; FR06
 - T16 (FR03): deny FGS launch/promotion through test harness on API 33–35; verify no uncaught exception, pending reservation cleared, no automatic retry. Include background/permission revocation and quick PTT release before service creation.
 - T17 (FR03): 30 cycles start/cancel before promotion, stale token stop against new session, rapid restart during cleanup, rotation, notification stop. No overlap; busy starts explicitly rejected, no queued restart; new press after idle works. Capture logcat and external audio.
 - T01 also requires apksigner verification, CI run ID, commit, Gradle version, APK hash and clean build log.
+
+R4 acoustic feasibility gate before Phase 02: see phases/01/ACOUSTIC_TEST_R4.md.

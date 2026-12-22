@@ -1,0 +1,1 @@
+PASS: non-aligned 253ms envelope echo (10.6 dB, delay=250ms, corr=0.96), 96-sample chunk trip, bit-exact bypass

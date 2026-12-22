@@ -9,5 +9,5 @@ Version 0.1 | 22 ธันวาคม 2569 | Draft / Pending approval
 ## Release gate
 Build success ไม่เท่ากับ hardware acceptance. Debug APK สำหรับทดสอบ; release ต้องกำหนด signing, versionCode, regression และ rollback. ไม่เผยแพร่ APK ที่ไม่ผ่าน gate.
 
-## R3 evidence
-Use Unified R3 at repository root. CI clean build produces v0.1.2 APK, build.log, commit.txt, APK.sha256, permissions.txt, signature.txt, ci-run-id.txt, gradle-version.txt. Archive successful artifact under releases/v0.1.2/ after build. Historical v0.1.1 is not proof. Wrapper remains pending Owner decision.
+## R4 evidence
+Use Unified R4 (`0.1.3`, `versionCode 4`) at repository root. CI clean build produces `BlueMic_PA_v0.1.3.apk`, `build.log`, `commit.txt`, `APK.sha256`, `permissions.txt`, `signature.txt`, `ci-run-id.txt`, `gradle-version.txt`. Archive successful artifact under `releases/v0.1.3/` after build. Historical `v0.1.1` is not proof. Wrapper remains pending Owner decision.

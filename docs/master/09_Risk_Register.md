@@ -13,3 +13,5 @@ Version 0.1 | 22 ธันวาคม 2569 | Draft / Pending approval
 | R07 | build ยังไม่ยืนยัน | สูง | CI และเก็บ log |
 | R08 | เลือก A2DP ตัวแรกผิด | กลาง | device picker และ route verification |
 ทุกความเสี่ยงยัง OPEN; Owner รับ residual risk ก่อน release.
+
+R4 acoustic recapture risk: high; heuristic suppression may distort speech or miss feedback. See phases/01/ACOUSTIC_TEST_R4.md.

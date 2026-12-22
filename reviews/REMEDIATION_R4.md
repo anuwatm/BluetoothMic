@@ -1,0 +1,11 @@
+# R4 acoustic feasibility — review candidate
+Owner reports repeated speech on Vivo X200 Pro / Tranyoo T-B17 at 40 cm. Acoustic recapture is suspected, not measured. R3 baseline preserved; R4 0.1.3 code 4. Defaults gain 50%, output 25%. Native AEC opt-in at next session; MIC and A2DP routing retained. Software echo suppression opt-in, sparse correlation search 50–1000 ms or manual delay, bounded scalar subtraction; not a production AEC. Reference in RAM only, accepted PCM writes, not actual acoustic playback; clock drift and queue latency can defeat alignment. Gain protection enabled by default, heuristic correlation can false-trigger or miss feedback; stop requires manual restart. Noise gate optional. Existing HPF/clamp/routing/token retained. No new permissions or dependencies.
+Deferred: adaptive notch/FFT, robust multi-tap adaptive filter, buffered announcement (requires separate capture/playback lifecycle), automatic calibrated delay and full DSP profiling. Do not claim these implemented. Pure Kotlin synthetic test only (hardware retest NOT RUN). Phase 01 blocked.
+
+## R4 review remediation (R4-01 to R4-05)
+- R4-01: Moved `AcousticDsp.process()`, HPF/gain/clamp, and throttled `diagnostics` (250 ms) outside `synchronized(lock)`; removed per-frame `ArrayList` allocation; reset `diagnostics` on stop.
+- R4-02: Replaced 10 ms raw-waveform correlation with 10 ms RMS envelope Pearson correlation (250 ms window) + sustained tonal loop guard + envelope echo ducking with double-talk preservation so non-10ms-aligned A2DP delays (e.g. 253 ms) are detectable.
+- R4-03: Accumulated incoming/reference samples into fixed 10 ms blocks (480 samples) inside `AcousticDsp` so partial `READ_NON_BLOCKING` chunks (<240 samples) work identically; verified via 96-sample synthetic test.
+- R4-04: Restored full 6-section GitHub `README.md` updated to R4 (`0.1.3`) and aligned version references across `06_Build_Release.md`, `phases/README.md`, and `phases/01/TEST_REPORT.md`. Scope note: experimental acoustic protection in Phase 01 requires explicit Owner approval in `phases/00/OWNER_APPROVAL.md`.
+- R4-05: Synced `delayLabel` on Activity recreate, added `minHeight = dp(48)` on all 4 `Switch` widgets, and added `labelFor` + dynamic `contentDescription` on the delay `SeekBar`.
+- See full independent review in `reviews/REVIEW_Phase01_R4.md`.

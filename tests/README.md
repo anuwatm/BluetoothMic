@@ -1,0 +1,1 @@
+Run from root: `kotlinc app/src/main/java/com/bluemic/pa/AcousticDsp.kt tests/AcousticDspTest.kt -include-runtime -d /tmp/bluemic-dsp.jar && java -jar /tmp/bluemic-dsp.jar`. Synthetic test does not verify Android or acoustic efficacy.
