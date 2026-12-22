@@ -1,0 +1,9 @@
+# Changelog
+## 0.1 — 2026-12-22
+- Initial documentation baseline; no source changes; no build or hardware verification.
+
+## 0.1 — package organization R1
+- Consolidated repository, fixed documentation links, added phase status and evidence templates. No application or workflow changes.
+
+## R2 / 0.1.1 — remediation candidate
+Address F01–F10 from independent review; see reviews/REMEDIATION_R2.md. Build and hardware verification pending.
