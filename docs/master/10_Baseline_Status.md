@@ -1,13 +1,3 @@
-# BlueMic PA — 10 Baseline Status
-
-Version 0.1 | 22 ธันวาคม 2569 | Draft / Pending approval
-
-## ตรวจจาก Source Code baseline
-มี MainActivity, MicService, manifest, Gradle และ GitHub workflow. Implemented but unverified: live/PTT, gain, attenuation, meter, HPF, hard clamp, FGS, focus, disconnect callback, notification stop. ไม่มี adaptive anti-feedback, NS, AGC, chime, recording, TTS, scheduler หรือ device picker.
-## ข้อบกพร่องที่ต้องตรวจ
-PTT cold start; rapid stop/start และ worker cleanup; callback หยุดเมื่อ A2DP ใด ๆ หลุด; route polling ไม่รับประกันไม่มีเสียงรั่ว; slider state อาจไม่ตรงเมื่อเปิด Activity ใหม่; ไม่มีผล build หรือ latency. รายการนี้เป็น static assessment ไม่ใช่ผล runtime.
-## Gate status
-Phase00 draft; Phase01 source draft; Build NOT VERIFIED; Hardware NOT RUN; Release BLOCKED.
-
-## R2 superseding status
-R1 issues above are historical; R2 candidate changes and residual risks are tracked in reviews/REMEDIATION_R2.md. All runtime tests NOT RUN; build NOT VERIFIED.
+# Current baseline — R3 / 0.1.2
+Git baseline R2 verified; historical APK present, provenance NOT VERIFIED. R3 source remediation implemented; compile/build NOT RUN; hardware NOT RUN. No new APK. Phase 00 conditional, owner reference devices/criteria and independent review pending. Phase 01 BLOCKED. Phase 02 not authorized.
+Implemented candidate: Live/PTT, routing guards, session token, read/write watchdogs, gain/attenuation/meter, HPF, peak clamp, FGS and focus. No new feature or permission. Cold PTT and OS routing latency/leakage remain risks. See reviews/REMEDIATION_R3.md.

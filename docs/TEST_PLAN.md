@@ -13,3 +13,4 @@ Status: implementation draft; build and device acceptance pending.
 Phase 02: harden session lifecycle, routing callbacks, PTT warm stream, DSP and diagnostics.
 
 R2 normative acceptance additions: docs/master/07_Test_Acceptance.md. All tests NOT RUN.
+R3: normative T15–T17 and updated T01 in master/07_Test_Acceptance.md; all NOT RUN.

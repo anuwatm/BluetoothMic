@@ -19,3 +19,5 @@
 | R2-5 | Sync `README.md` to v0.1.1/R2, upload `dist/build.log` on CI failure, remove duplicate `reviews/REVIEW_Phase00_01.md` | CI / Doc review |
 
 No finding is formally closed. No APK, compile log or hardware result exists. Independent review and Owner approval pending. Reference devices must be supplied by Owner. R2 changes are static implementation candidates, not a guarantee of audio safety. Test at low volume with speaker away from microphone.
+
+Historical record only: owner archive subsequently contained Git and v0.1.1 APK; see R3 report for current status.

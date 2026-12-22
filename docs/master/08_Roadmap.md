@@ -5,7 +5,7 @@ Version 0.1 | 22 ธันวาคม 2569 | Draft / Pending approval
 | Phase | งาน | Gate |
 |---|---|---|
 | 00 | เอกสาร scope, requirements, risks | Owner และ independent review |
-| 01 | POC build, routing, latency | T01–T10 และหลักฐานจริง |
+| 01 | POC build, routing, latency | T01–T13 (รวม T06B), T15–T17 และหลักฐานจริง |
 | 02 | Lifecycle, warm PTT, route hardening | regression และ disconnect tests |
 | 03 | Production UX/UI | usability/accessibility |
 | 04 | DSP, anti-feedback, preset | A/B speech, feedback test |

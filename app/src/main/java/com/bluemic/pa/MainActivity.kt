@@ -5,7 +5,6 @@ import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
@@ -24,12 +23,11 @@ class MainActivity : Activity() {
     private lateinit var live: Button
     private lateinit var ptt: Button
     private var held = false
-    private var pendingStartAt = 0L
+    private var heldToken = 0L
     private fun dp(n: Int) = (n * resources.displayMetrics.density + .5f).toInt()
     private lateinit var devices: TextView
     private val refresh = object: Runnable {
         override fun run() {
-            if (MicService.running) pendingStartAt = 0L
             status.text = MicService.status
             meter.progress = MicService.level
             live.text = if (MicService.mode == "LIVE") "หยุดประกาศ" else "เปิดไมค์ต่อเนื่อง"
@@ -38,8 +36,8 @@ class MainActivity : Activity() {
                 .filter { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
             devices.text = a2dp.joinToString { it.productName.toString() }.ifEmpty { "ยังไม่พบลำโพง Bluetooth A2DP" }
             val connected = a2dp.isNotEmpty()
-            live.isEnabled = connected && MicService.mode != "PTT" && MicService.mode != "STOPPING"
-            ptt.isEnabled = held || (connected && MicService.mode != "LIVE" && MicService.mode != "STOPPING")
+            live.isEnabled = connected && (!MicService.busy() || MicService.mode == "LIVE")
+            ptt.isEnabled = held || (connected && (!MicService.busy() || MicService.mode == "PTT"))
             if (MicService.running) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if (MicService.clipping) status.append(" • CLIP")
             handler.postDelayed(this, 100)
@@ -63,14 +61,14 @@ class MainActivity : Activity() {
         devices=label("")
         button("ตั้งค่า Bluetooth") { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
         status=label("พร้อมใช้งาน")
-        live=button("เปิดไมค์ต่อเนื่อง") { if(MicService.running) stopMic() else startMic() }
+        live=button("เปิดไมค์ต่อเนื่อง") { if(MicService.busy()) stopMic() else startMic() }
         ptt=button("กดค้างเพื่อประกาศ (แตะเพื่อสลับใน TalkBack)") {
-            if (MicService.mode == "PTT") stopMic(true) else if (!MicService.running) startMic("PTT")
+            if (MicService.mode == "PTT") stopMic() else if (!MicService.busy()) startMic("PTT")
         }
         ptt.setOnTouchListener { _,e ->
             when(e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { held = !MicService.running && startMic("PTT"); true }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if(held) stopMic(true); held=false; true }
+                MotionEvent.ACTION_DOWN -> { heldToken = startMic("PTT"); held = heldToken != 0L; true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if(held) MicService.cancel(heldToken); held=false; heldToken=0L; true }
                 else -> true
             }
         }
@@ -117,21 +115,24 @@ class MainActivity : Activity() {
         if(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),2)
     }
-    private fun startMic(mode: String = "LIVE"): Boolean {
-        if (!getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }) return false
+    private fun startMic(mode: String = "LIVE"): Long {
+        if (!getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }) return 0L
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),1); return false
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),1); return 0L
         }
-        pendingStartAt = SystemClock.elapsedRealtime()
-        startForegroundService(Intent(this,MicService::class.java).setAction(mode)); return true
+        val token = MicService.reserve()
+        if (token == 0L) return 0L
+        try {
+            startForegroundService(Intent(this,MicService::class.java).setAction(mode).putExtra("token",token))
+            return token
+        } catch(e: SecurityException) {
+            MicService.startFailed(token,"ไม่ได้รับสิทธิ์เริ่มไมโครโฟน")
+        } catch(e: IllegalStateException) {
+            MicService.startFailed(token,"Android ไม่อนุญาตให้เริ่มบริการขณะนี้")
+        }
+        return 0L
     }
-    private fun stopMic(pttOnly: Boolean = false) {
-        val pending = pendingStartAt > 0L && SystemClock.elapsedRealtime() - pendingStartAt < 2000L
-        if (!MicService.running && !pending) return
-        if (pttOnly && !pending && MicService.mode != "PTT") return
-        pendingStartAt = 0L
-        runCatching { startService(Intent(this,MicService::class.java).setAction(if(pttOnly) "STOP_PTT" else "STOP")) }
-    }
+    private fun stopMic() { MicService.cancel(MicService.currentToken()) }
     override fun onStart() { super.onStart(); handler.post(refresh) }
-    override fun onStop() { if(held) { stopMic(true); held=false }; handler.removeCallbacks(refresh); super.onStop() }
+    override fun onStop() { if(held) { MicService.cancel(heldToken); held=false; heldToken=0L }; handler.removeCallbacks(refresh); super.onStop() }
 }

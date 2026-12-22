@@ -18,7 +18,23 @@ class MicService : Service() {
         @Volatile var volume = .5f
         private val lock = Any()
         private var active: Session? = null
-        private var sequence = 0L
+        private var sequence = SystemClock.elapsedRealtimeNanos()
+        private var pending = 0L
+        private var cancelled = false
+        fun busy(): Boolean = synchronized(lock) { pending != 0L || active != null }
+        fun reserve(): Long = synchronized(lock) {
+            if (pending != 0L || active != null) return@synchronized 0L
+            pending = ++sequence; cancelled = false; status = "กำลังเริ่มบริการ"; pending
+        }
+        fun startFailed(token: Long, reason: String) = synchronized(lock) {
+            if (pending == token) { pending = 0L; cancelled = false; status = reason }
+        }
+        fun currentToken(): Long = synchronized(lock) { active?.id ?: pending }
+        fun cancel(token: Long) = synchronized(lock) {
+            if (token == 0L) return@synchronized
+            if (pending == token) { cancelled = true; status = "ยกเลิกการเริ่มไมค์" }
+            active?.takeIf { it.id == token }?.let { it.owner.halt(it,"หยุดประกาศแล้ว") }
+        }
     }
     private class Session(val id: Long, val owner: MicService, val mode: String) {
         @Volatile var alive = true
@@ -50,20 +66,35 @@ class MicService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() { super.onCreate(); am = getSystemService(AudioManager::class.java); am.registerAudioDeviceCallback(callback, main) }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == "STOP" || intent?.action == "STOP_PTT") {
-            synchronized(lock) { active?.let { if (intent.action == "STOP" || it.mode == "PTT") halt(it,"หยุดประกาศแล้ว") } ?: stopSelf(startId) }
+        val token = intent?.getLongExtra("token",0L) ?: 0L
+        if (intent?.action == "STOP") {
+            cancel(token)
+            if (!busy()) stopSelf(startId)
             return START_NOT_STICKY
         }
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("mic","Microphone",NotificationManager.IMPORTANCE_LOW))
-        val stop = PendingIntent.getService(this,1,Intent(this,MicService::class.java).setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
-        val notification = Notification.Builder(this,"mic").setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("BlueMic PA").setContentText("กำลังใช้งานไมโครโฟน")
-            .addAction(Notification.Action.Builder(null,"หยุด",stop).build()).setOngoing(true).build()
-        startForeground(1,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        // Promote even a cancelled start before disposing of it.
+        try {
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel("mic","Microphone",NotificationManager.IMPORTANCE_LOW))
+            val stopIntent = Intent(this,MicService::class.java).setAction("STOP")
+                .setData(android.net.Uri.parse("bluemic://stop/$token")).putExtra("token",token)
+            val stop = PendingIntent.getService(this,1,stopIntent,PendingIntent.FLAG_IMMUTABLE)
+            val notification = Notification.Builder(this,"mic").setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setContentTitle("BlueMic PA").setContentText("กำลังใช้งานไมโครโฟน")
+                .addAction(Notification.Action.Builder(null,"หยุด",stop).build()).setOngoing(true).build()
+            startForeground(1,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        } catch(e: RuntimeException) {
+            startFailed(token,"เริ่มบริการไม่ได้: ${e.javaClass.simpleName}")
+            stopSelf(startId); return START_NOT_STICKY
+        }
         synchronized(lock) {
-            if (active != null) { if (active?.owner !== this) stopSelf(startId); return START_NOT_STICKY }
-            val s = Session(++sequence,this,if(intent?.action == "PTT") "PTT" else "LIVE")
+            if (active != null) return START_NOT_STICKY
+            if (token == 0L || pending != token || cancelled) {
+                if (pending == token) { pending=0L; cancelled=false }
+                stopSelf(startId); return START_NOT_STICKY
+            }
+            pending=0L
+            val s = Session(token,this,if(intent?.action == "PTT") "PTT" else "LIVE")
             active = s; running = true; mode = s.mode; status = "กำลังตรวจสอบเส้นทางเสียง"
             Thread { stream(s) }.start()
         }
@@ -101,10 +132,16 @@ class MicService : Service() {
             val buf = ShortArray(480); var previous = 0f; var filtered = 0f
             val alpha = (1.0/(1.0+2.0*PI*120/rate)).toFloat()
             val deadline = SystemClock.elapsedRealtime()+2000; var hold = 0L; var lastDecay = 0L; var clipHold = 0L
+            var lastRead = SystemClock.elapsedRealtime()
             while(s.alive) {
                 if (!s.verified && SystemClock.elapsedRealtime() > deadline) { halt(s,"หมดเวลาตรวจสอบเส้นทางเสียง"); return }
                 val n = r.read(buf,0,buf.size,AudioRecord.READ_NON_BLOCKING)
-                check(n >= 0) { "อ่านเสียงไม่สำเร็จ (code $n)" }; if(n == 0) { Thread.sleep(2); continue }
+                check(n >= 0) { "อ่านเสียงไม่สำเร็จ (code $n)" }
+                if(n == 0) {
+                    if(SystemClock.elapsedRealtime()-lastRead >= 1000) { halt(s,"ไมโครโฟนไม่ส่งข้อมูล — หยุดไมค์"); return }
+                    Thread.sleep(2); continue
+                }
+                lastRead = SystemClock.elapsedRealtime()
                 synchronized(lock) {
                     if (!s.alive) return
                     val routed = t.routedDevice?.id == out.id && r.routedDevice?.id == mic.id

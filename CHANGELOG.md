@@ -7,3 +7,6 @@
 
 ## R2 / 0.1.1 — remediation candidate
 Address F01–F10 from independent review; see reviews/REMEDIATION_R2.md. Build and hardware verification pending.
+
+## 0.1.2 / R3
+Read watchdog, token-scoped cancellation and FGS error handling; clean CI/signature evidence, historical APK isolation, gate forms and regression tests. No new features. Build/hardware pending.

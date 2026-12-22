@@ -33,3 +33,9 @@ Version 0.1 | 22 ธันวาคม 2569 | Draft / Pending approval
 - T14 (FR08, future): anti-feedback safety and chime intelligibility; outside POC.
 
 Mapping: FR01 T04; FR02 T03/T04/T06/T06B; FR03 T05; FR04 T10; FR05 T07/T08; FR06 T08; FR07 T10; FR08 T14; NFR01 T12; NFR02 T09; NFR03 T07; NFR04 T13.
+
+## R3 regression additions (NOT RUN)
+- T15 (FR01/FR05): inject repeated zero reads for ≥1000 ms after route verification using instrumented test build; expect mute/stop, error retained, no auto-resume. Test zero samples with positive read count separately (must not stop).
+- T16 (FR03): deny FGS launch/promotion through test harness on API 33–35; verify no uncaught exception, pending reservation cleared, no automatic retry. Include background/permission revocation and quick PTT release before service creation.
+- T17 (FR03): 30 cycles start/cancel before promotion, stale token stop against new session, rapid restart during cleanup, rotation, notification stop. No overlap; busy starts explicitly rejected, no queued restart; new press after idle works. Capture logcat and external audio.
+- T01 also requires apksigner verification, CI run ID, commit, Gradle version, APK hash and clean build log.
